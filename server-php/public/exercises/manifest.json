@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "exercises": {
+    "calf-raises": { "file": "calf-raises.v1.webp", "bundled": true }
+  }
+}
