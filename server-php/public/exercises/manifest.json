@@ -1,6 +1,18 @@
 {
   "version": 1,
   "exercises": {
-    "calf-raises": { "file": "calf-raises.v1.webp", "bundled": true }
+    "calf-raises": {
+      "file": "calf-raises.v1.webp",
+      "bundled": true
+    },
+    "neck-tilt": {
+      "file": "neck-tilt.v1.webp"
+    },
+    "shoulder-rolls": {
+      "file": "shoulder-rolls.v1.webp"
+    },
+    "side-stretch": {
+      "file": "side-stretch.v1.webp"
+    }
   }
 }
