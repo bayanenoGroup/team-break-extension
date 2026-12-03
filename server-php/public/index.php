@@ -7,6 +7,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', '0');
 
 require __DIR__ . '/../src/Models.php';
+require __DIR__ . '/../src/Auto.php';
 require __DIR__ . '/../src/Hub.php';
 
 header('Access-Control-Allow-Origin: *');

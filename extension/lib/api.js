@@ -73,6 +73,8 @@ export const api = {
   pause: () => request('POST', '/api/groups/pause'),
   resume: () => request('POST', '/api/groups/resume'),
   stop: () => request('POST', '/api/groups/stop'),
+  setAuto: (auto) => request('POST', '/api/groups/auto', auto),
+  skipNext: (skip) => request('POST', '/api/groups/skip-next', { skip }),
 };
 
 // Last state + offset from storage, without a network call.

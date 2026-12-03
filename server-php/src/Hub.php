@@ -33,8 +33,14 @@ final class Hub
         $this->migrate();
     }
 
+    /** Tests only: a fixed server time in ms. */
+    public static $fixedNow = null;
+
     public static function now()
     {
+        if (self::$fixedNow !== null) {
+            return self::$fixedNow;
+        }
         return (int) floor(microtime(true) * 1000);
     }
 
@@ -54,6 +60,12 @@ final class Hub
                 $user = $this->authenticate($authHeader);
                 $now = self::now();
                 $this->exec('UPDATE users SET last_seen = ? WHERE id = ?', [$now, $user['id']]);
+                if ($user['group_id']) {
+                    $g = $this->groupById($user['group_id']);
+                    if ($g) {
+                        $this->autoStart($g, $now);
+                    }
+                }
 
                 switch ($route) {
                     case 'GET /api/state':
@@ -93,6 +105,12 @@ final class Hub
                         break;
                     case 'POST /api/groups/stop':
                         $this->stop($this->ownedGroup($user));
+                        break;
+                    case 'POST /api/groups/auto':
+                        $this->setAuto($this->ownedGroup($user), $body, $now);
+                        break;
+                    case 'POST /api/groups/skip-next':
+                        $this->skipNext($this->ownedGroup($user), $body, $now);
                         break;
                     default:
                         throw new HttpError(404, 'not_found');
@@ -282,8 +300,9 @@ final class Hub
             throw new HttpError(409, $state === 'idle' ? 'اول یک مدل انتخاب کن.' : 'تایمر در حال اجراست.');
         }
         $this->exec(
-            "UPDATE groups_ SET status = 'running', started_at = ?, paused_at = NULL, paused_total = 0 WHERE id = ?",
-            [$now, $group['id']]
+            "UPDATE groups_ SET status = 'running', started_at = ?, paused_at = NULL, paused_total = 0,
+             last_auto_date = ? WHERE id = ?",
+            [$now, Auto::date($now), $group['id']]
         );
         $this->bump($group['id']);
     }
@@ -318,6 +337,84 @@ final class Hub
             "UPDATE groups_ SET status = 'ready', started_at = NULL, paused_at = NULL, paused_total = 0 WHERE id = ?",
             [$group['id']]
         );
+        $this->bump($group['id']);
+    }
+
+    // ---- automatic daily start ---------------------------------------------
+
+    // Nothing runs on the server at the start time: the first request from any
+    // member after it starts that day's run, dated at the start time itself, so
+    // every member's clock shows the same phase.
+    private function autoStart(array $g, $now)
+    {
+        $auto = Auto::decode($g['auto_json']);
+        if (!$auto || empty($g['model_id'])) {
+            return;
+        }
+        $today = Auto::date($now);
+        if ($g['last_auto_date'] === $today || $g['skip_date'] === $today || !Auto::runsOn($auto, $today)) {
+            return;
+        }
+        $start = Auto::startMs($today, $auto['time']);
+        if ($now < $start) {
+            return;
+        }
+        $state = Models::state($g, $now);
+        if ($state === 'running' || $state === 'paused') {
+            return;
+        }
+        $total = 0;
+        foreach (Models::phases($g['model_id'], (int) $g['cycles']) as $p) {
+            $total += $p['duration'];
+        }
+        if ($now >= $start + $total) {
+            // The whole day's run is already over: just remember the day.
+            $this->exec('UPDATE groups_ SET last_auto_date = ? WHERE id = ?', [$today, $g['id']]);
+            return;
+        }
+        $this->exec(
+            "UPDATE groups_ SET status = 'running', started_at = ?, paused_at = NULL, paused_total = 0,
+             last_auto_date = ? WHERE id = ?",
+            [$start, $today, $g['id']]
+        );
+        $this->bump($g['id']);
+    }
+
+    private function setAuto(array $group, array $body, $now)
+    {
+        if (empty($body['enabled'])) {
+            $this->exec('UPDATE groups_ SET auto_json = NULL, skip_date = NULL WHERE id = ?', [$group['id']]);
+            $this->bump($group['id']);
+            return;
+        }
+        if (!$group['model_id']) {
+            throw new HttpError(409, 'اول یک مدل انتخاب کن.');
+        }
+        $auto = Auto::validate($body, Auto::date($now));
+        $this->exec(
+            'UPDATE groups_ SET auto_json = ?, skip_date = NULL, last_auto_date = ? WHERE id = ?',
+            // Saving never starts a run for today when the start time already passed.
+            [json_encode($auto), Auto::startMs(Auto::date($now), $auto['time']) <= $now ? Auto::date($now) : null, $group['id']]
+        );
+        $this->bump($group['id']);
+    }
+
+    private function skipNext(array $group, array $body, $now)
+    {
+        $auto = Auto::decode($group['auto_json']);
+        if (!$auto) {
+            throw new HttpError(409, 'شروع خودکار فعال نیست.');
+        }
+        if (isset($body['skip']) && $body['skip'] === false) {
+            $this->exec('UPDATE groups_ SET skip_date = NULL WHERE id = ?', [$group['id']]);
+        } else {
+            $group['skip_date'] = null;
+            $next = Auto::nextRun($auto, $group, $now);
+            if ($next === null) {
+                throw new HttpError(409, 'اجرای بعدی‌ای نمانده است.');
+            }
+            $this->exec('UPDATE groups_ SET skip_date = ? WHERE id = ?', [Auto::date($next), $group['id']]);
+        }
         $this->bump($group['id']);
     }
 
@@ -359,8 +456,24 @@ final class Hub
                 'pausedAt' => $g['paused_at'] === null ? null : (int) $g['paused_at'],
                 'pausedTotal' => (int) $g['paused_total'],
             ],
+            'auto' => self::autoView($g, $now),
         ];
         return $base;
+    }
+
+    private static function autoView(array $g, $now)
+    {
+        $auto = Auto::decode($g['auto_json']);
+        if (!$auto) {
+            return null;
+        }
+        return [
+            'time' => $auto['time'],
+            'days' => $auto['days'],
+            'until' => $auto['until'],
+            'skipDate' => $g['skip_date'],
+            'nextRunAt' => Auto::nextRun($auto, $g, $now),
+        ];
     }
 
     // ---- helpers ----------------------------------------------------------
@@ -496,7 +609,10 @@ final class Hub
                 paused_at BIGINT NULL,
                 paused_total BIGINT NOT NULL DEFAULT 0,
                 version INT NOT NULL DEFAULT 1,
-                created_at BIGINT NOT NULL
+                created_at BIGINT NOT NULL,
+                auto_json TEXT NULL,
+                last_auto_date CHAR(10) NULL,
+                skip_date CHAR(10) NULL
             )" . $engine);
             $this->db->exec("CREATE TABLE IF NOT EXISTS attempts (
                 kind VARCHAR(10) NOT NULL,
@@ -504,6 +620,7 @@ final class Hub
                 at BIGINT NOT NULL,
                 KEY attempts_key (kind, akey, at)
             )" . $engine);
+            $this->addColumns(['auto_json TEXT NULL', 'last_auto_date CHAR(10) NULL', 'skip_date CHAR(10) NULL']);
             return;
         }
         $this->db->exec("
@@ -515,9 +632,31 @@ final class Hub
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
                 owner_id TEXT NOT NULL, model_id TEXT, cycles INTEGER, status TEXT NOT NULL,
                 started_at INTEGER, paused_at INTEGER, paused_total INTEGER NOT NULL DEFAULT 0,
-                version INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
+                version INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL,
+                auto_json TEXT, last_auto_date TEXT, skip_date TEXT);
             CREATE TABLE IF NOT EXISTS attempts (kind TEXT NOT NULL, akey TEXT NOT NULL, at INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS attempts_key ON attempts(kind, akey, at);
         ");
+        $this->addColumns(['auto_json TEXT', 'last_auto_date TEXT', 'skip_date TEXT']);
+    }
+
+    // Added in v1.1 (automatic daily start). Only adds missing columns;
+    // never changes or drops existing ones.
+    private function addColumns(array $defs)
+    {
+        if ($this->mysql) {
+            $have = array_map('strtolower', $this->db->query('SHOW COLUMNS FROM groups_')->fetchAll(PDO::FETCH_COLUMN));
+        } else {
+            $have = [];
+            foreach ($this->db->query('PRAGMA table_info(groups_)')->fetchAll(PDO::FETCH_ASSOC) as $c) {
+                $have[] = strtolower($c['name']);
+            }
+        }
+        foreach ($defs as $def) {
+            $name = strtolower(strtok($def, ' '));
+            if (!in_array($name, $have, true)) {
+                $this->db->exec('ALTER TABLE groups_ ADD COLUMN ' . $def);
+            }
+        }
     }
 }

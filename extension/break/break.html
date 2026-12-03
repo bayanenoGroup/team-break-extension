@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="break.css">
 </head>
 <body>
-  <main class="card" id="card">
+  <!-- Classic view: free break, back to work, finished. -->
+  <main class="card" id="card" hidden>
     <div class="emoji" id="emoji">☕</div>
     <h1 id="title">وقت استراحته!</h1>
     <p class="message" id="message"></p>
@@ -33,6 +34,102 @@
         <button class="btn primary" id="confirmNo">باشه، می‌رم استراحت</button>
       </div>
     </div>
+  </main>
+
+  <!-- Exercise flow (break mode, exercises on). -->
+  <main class="ex" id="ex" hidden>
+    <section id="exIntro" class="ex-screen">
+      <div class="ex-top">
+        <span class="pill break" id="introKind"></span>
+        <span class="muted small" id="introLeft"></span>
+      </div>
+      <div>
+        <h1 class="ex-h1">وقت کش و قوسه</h1>
+        <p class="muted" id="introSub"></p>
+      </div>
+      <ol class="ex-list" id="introList"></ol>
+      <div class="grow"></div>
+      <button class="btn primary big" id="exStart">شروع حرکت‌ها</button>
+      <div class="row2">
+        <button class="btn ghost" id="exFree">فقط استراحت آزاد</button>
+        <button class="btn ghost" id="exSkip">الان نمی‌تونم</button>
+      </div>
+      <div class="confirm" id="exConfirm" hidden>
+        <p id="exConfirmText"></p>
+        <div class="actions">
+          <button class="btn ghost" id="exConfirmYes">آره، مطمئنم</button>
+          <button class="btn primary" id="exConfirmNo">باشه، می‌رم استراحت</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="exMove" class="ex-screen" hidden>
+      <div class="ex-top">
+        <div class="bars" id="moveBars" aria-hidden="true"></div>
+        <span class="muted small" id="moveCount"></span>
+      </div>
+      <div class="anim">
+        <img id="moveImg" alt="">
+        <span class="pill set" id="moveSet"></span>
+      </div>
+      <div class="move-head">
+        <div class="grow">
+          <h1 class="ex-h2" id="moveName"></h1>
+          <p class="muted small guide" id="moveGuide"></p>
+        </div>
+        <div class="mini-timer">
+          <svg viewBox="0 0 84 84" aria-hidden="true">
+            <circle cx="42" cy="42" r="36" class="mt-bg"></circle>
+            <circle cx="42" cy="42" r="36" class="mt-fg" id="moveRing"></circle>
+          </svg>
+          <div class="mt-text"><b id="moveSec"></b><span>ثانیه</span></div>
+        </div>
+      </div>
+      <p class="side-note" id="moveSide" hidden></p>
+      <div class="grow"></div>
+      <div class="row3">
+        <button class="btn ghost sq" id="movePrev" aria-label="حرکت قبلی">‹</button>
+        <button class="btn ghost" id="movePause">مکث</button>
+        <button class="btn primary wide" id="moveNext">رد کن، بعدی</button>
+      </div>
+    </section>
+
+    <section id="exRest" class="ex-screen" hidden>
+      <div class="ex-top">
+        <div class="bars" id="restBars" aria-hidden="true"></div>
+        <span class="muted small" id="restCount"></span>
+      </div>
+      <div class="rest-mid">
+        <span class="ok-text" id="restDone"></span>
+        <b class="rest-num" id="restSec"></b>
+        <span class="muted">ثانیه نفس بکش</span>
+      </div>
+      <div class="next-card">
+        <img id="restImg" alt="">
+        <div class="grow">
+          <span class="muted small">بعدی</span>
+          <div class="next-name" id="restNext"></div>
+        </div>
+      </div>
+      <button class="btn primary big" id="restGo">آماده‌م، شروع کن</button>
+    </section>
+
+    <section id="exDone" class="ex-screen" hidden>
+      <div class="done-mid">
+        <div class="check" aria-hidden="true">✓</div>
+        <h1 class="ex-h2">هر ۴ حرکت تموم شد</h1>
+        <p class="muted" id="doneMsg"></p>
+      </div>
+      <div class="left-card">
+        <span class="muted small">تا آخر استراحت</span>
+        <div class="left-clock" id="doneLeft">--:--</div>
+        <span class="muted small">آب بخور، از پنجره بیرون رو نگاه کن</span>
+      </div>
+      <div class="row2">
+        <button class="btn ghost" id="doneClose">بستن پنجره</button>
+        <button class="btn primary" id="doneAgain">یه دور دیگه</button>
+      </div>
+    </section>
   </main>
   <script type="module" src="break.js"></script>
 </body>

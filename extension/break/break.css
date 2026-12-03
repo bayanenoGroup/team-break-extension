@@ -87,3 +87,72 @@ body.back .ring-fg, body.finished .ring-fg { stroke: var(--brand); }
   background: var(--bg);
 }
 .confirm p { margin: 0 0 10px; }
+
+/* ---- exercise flow ---- */
+body:has(#ex:not([hidden])) { padding: 0; background: var(--bg); align-items: stretch; }
+.ex { width: 100%; max-width: 440px; margin: 0 auto; display: flex; }
+.ex-screen {
+  flex: 1;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ex-screen[hidden] { display: none; }
+.grow { flex: 1; }
+.ex-top { display: flex; justify-content: space-between; align-items: center; }
+.pill { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.pill.break { color: #a8520f; background: var(--break-soft); }
+.ex-h1 { margin: 0; font-size: 22px; }
+.ex-h2 { margin: 0; font-size: 19px; }
+.ex-screen p { margin: 4px 0 0; }
+.ex-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ex-list li {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px;
+}
+.ex-list .num {
+  width: 26px; height: 26px; border-radius: 50%; flex: none;
+  background: var(--brand-soft); color: var(--brand); font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.ex-list .name { font-weight: 700; font-size: 14px; }
+.health { font-size: 12px; color: var(--muted); background: var(--break-soft); border-radius: 10px; padding: 8px 10px; }
+.btn.big { height: 48px; font-size: 16px; }
+.row2 { display: flex; gap: 8px; }
+.row2 .btn { flex: 1; }
+.row3 { display: flex; gap: 8px; }
+.row3 .btn { flex: 1; height: 46px; }
+.row3 .btn.wide { flex: 1.4; }
+.row3 .btn.sq { flex: none; width: 46px; font-size: 22px; }
+
+.bars { display: flex; gap: 6px; }
+.bars span { width: 28px; height: 6px; border-radius: 3px; background: var(--border); }
+.bars span.on { background: var(--brand); }
+
+.anim { position: relative; border-radius: 16px; overflow: hidden; background: #efe6d6; aspect-ratio: 16 / 10; }
+.anim img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.anim img:not([src]), .anim img[src=""] { visibility: hidden; }
+.pill.set { position: absolute; top: 10px; right: 10px; background: #fff; color: var(--brand); font-weight: 800; }
+.move-head { display: flex; align-items: center; gap: 14px; }
+.guide { line-height: 1.7; }
+.mini-timer { width: 84px; height: 84px; position: relative; flex: none; }
+.mini-timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.mt-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+.mt-fg { fill: none; stroke: var(--brand); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.mt-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mt-text b { font-size: 22px; line-height: 1; }
+.mt-text span { font-size: 11px; color: var(--muted); }
+.side-note { font-size: 13px; font-weight: 700; color: #a8520f; background: var(--break-soft); border-radius: 10px; padding: 6px 10px; }
+
+.rest-mid, .done-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.ok-text { color: var(--brand); font-weight: 700; }
+.rest-num { font-size: 64px; line-height: 1; }
+.next-card { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; }
+.next-card img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: #efe6d6; }
+.next-name { font-weight: 800; }
+.check { width: 72px; height: 72px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.left-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
+.left-clock { font-size: 34px; font-weight: 800; color: #a8520f; line-height: 1.3; font-feature-settings: 'tnum'; }
