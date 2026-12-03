@@ -25,6 +25,9 @@
     },
     "neck-nod": {
       "file": "neck-nod.v1.webp"
+    },
+    "seated-twist": {
+      "file": "seated-twist.v1.webp"
     }
   }
 }
