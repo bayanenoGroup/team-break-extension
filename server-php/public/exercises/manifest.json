@@ -22,6 +22,9 @@
     },
     "chest-stretch": {
       "file": "chest-stretch.v1.webp"
+    },
+    "neck-nod": {
+      "file": "neck-nod.v1.webp"
     }
   }
 }
