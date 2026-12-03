@@ -69,12 +69,36 @@ function hash(s) {
 
 // The whole group gets the same routine for a given break: it depends only
 // on the group, the run and the cycle. Chin tuck and neck nod take turns.
-export function routineFor(groupId, startedAt, cycle) {
+// Exercises may use about this share of the break; the rest stays free.
+export const BREAK_SHARE = 0.55;
+
+export function moveSeconds(id) {
+  return setsOf(id) * setSeconds(id) + (setsOf(id) - 1) * SET_REST;
+}
+
+// Shorter breaks get fewer moves: moves are taken in order while they fit in
+// BREAK_SHARE of the break (always at least one). A 5-minute break gets 1–2
+// moves, a long break gets the whole routine.
+export function routineFor(groupId, startedAt, cycle, breakMs) {
   const idx = (hash(`${groupId}:${startedAt}`) + cycle) % ROUTINES.length;
   const r = ROUTINES[idx];
-  const moves = r.moves.map((id) => (id === 'chin-tuck' && cycle % 2 === 0 ? 'neck-nod' : id));
-  const seconds = moves.reduce((s, id) => s + setsOf(id) * setSeconds(id) + (setsOf(id) - 1) * SET_REST, 0);
+  const all = r.moves.map((id) => (id === 'chin-tuck' && cycle % 2 === 0 ? 'neck-nod' : id));
+  const budget = breakMs ? (breakMs / 1000) * BREAK_SHARE : Infinity;
+  const moves = [];
+  let seconds = 0;
+  for (const id of all) {
+    const add = moveSeconds(id) + (moves.length ? SET_REST : 0);
+    if (moves.length && seconds + add > budget) break;
+    moves.push(id);
+    seconds += add;
+  }
   return { title: r.title, moves, seconds };
+}
+
+// Length of the break that belongs to `cycle` for a model from models.js.
+export function breakMsFor(model, cycle) {
+  const long = model.longEvery && cycle % model.longEvery === 0;
+  return (long ? model.longBreak : model.shortBreak) * 60000;
 }
 
 // ---- animations ---------------------------------------------------------

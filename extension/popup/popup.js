@@ -13,7 +13,7 @@ import {
   toJalali, toGregorian, monthLength, jWeekday, tehranParts, isoDate, parseIso,
   MONTHS, WEEKDAYS, WEEKDAYS_SHORT,
 } from '../lib/jalali.js';
-import { routineFor, MOVES, exerciseUrl } from '../lib/exercises.js';
+import { routineFor, breakMsFor, MOVES, exerciseUrl } from '../lib/exercises.js';
 
 const app = document.getElementById('app');
 const errorBox = document.getElementById('error');
@@ -619,9 +619,11 @@ function exercisePanel(group, ph) {
   if (!running || !group.schedule.startedAt) {
     return h('section', { class: 'panel' }, head,
       h('p', { class: 'muted small', style: 'margin:6px 0 0' },
-        'توی هر استراحت ۴ حرکت سبک (حدود ۵ دقیقه) پیشنهاد می‌شه. همه‌ی اعضای گروه همون برنامه رو با هم انجام می‌دن.'));
+        'توی استراحت‌های کوتاه ۱ یا ۲ حرکت و توی استراحت بلند تا ۴ حرکت سبک پیشنهاد می‌شه. همه‌ی اعضای گروه همون برنامه رو با هم انجام می‌دن.'));
   }
-  const r = routineFor(group.id, group.schedule.startedAt, ph.phase.cycle);
+  const model = MODELS[group.schedule.modelId];
+  const breakMs = ph.phase.type === 'break' ? ph.phase.duration : (model ? breakMsFor(model, ph.phase.cycle) : 0);
+  const r = routineFor(group.id, group.schedule.startedAt, ph.phase.cycle, breakMs);
   const thumbs = h('div', { class: 'thumbs' }, r.moves.map((id) => {
     const img = h('img', { alt: MOVES[id].name, title: MOVES[id].name });
     exerciseUrl(id).then((u) => { if (u) img.src = u; });

@@ -138,7 +138,7 @@ const urls = {};
 
 async function initExercises(group, ph) {
   $('ex').hidden = false;
-  routine = routineFor(group.id, group.schedule.startedAt, ph.phase.cycle);
+  routine = routineFor(group.id, group.schedule.startedAt, ph.phase.cycle, ph.phase.duration);
   prefetch(routine.moves).catch(() => {});
 
   $('introKind').textContent = `${ph.phase.long ? 'استراحت بلند' : 'استراحت کوتاه'} · ${formatDuration(ph.phase.duration)}`;
@@ -200,6 +200,7 @@ async function enterStep(i) {
   if (i >= steps.length) {
     clearInterval(timer);
     timer = null;
+    $('doneTitle').textContent = routine.moves.length > 1 ? `هر ${fa(routine.moves.length)} حرکت تموم شد` : 'حرکت تموم شد';
     const msg = await nextMessage('back');
     $('doneMsg').textContent = msg.text;
     show('exDone');
